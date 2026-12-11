@@ -31,6 +31,11 @@ interface PlotValues {
   short?: ArrayLike<unknown>;
   /** The polygon each label names, as GeoJSON in longitude and latitude (a custom channel, no scale). */
   geometry?: ArrayLike<GeoJSONLike | null | undefined>;
+  /**
+   * What ties a label to itself from one render to the next, for `previous` (a custom channel,
+   * no scale): by default its text, when the texts are unique, else its index in the data.
+   */
+  id?: ArrayLike<unknown>;
 }
 
 /** Plot's scales as `render` receives them: `x` and `y` from data to pixels, when the plot has them. */
@@ -172,6 +177,14 @@ export function placeText(options: PlotPlacementOptions = {}): Render {
     const step = plotLineHeight(texts);
     // The other layouts of each text, on two lines then three, then its short form: their lines.
     const broken: string[][][] = [];
+    // The key `previous` finds a label by: a filtered mark (a year of a series) changes the data
+    // index of each row, not its text.
+    const named = lines.map((l) => l.join(' '));
+    const ids: (string | number)[] = values.id
+      ? Array.from(index, (i) => String(values.id![i]))
+      : new Set(named).size === named.length
+        ? named
+        : Array.from(index);
 
     // Plot's index is a typed array: map it into a plain one.
     const labels: LabelInput[] = Array.from(index, (i, k) => {
@@ -195,7 +208,7 @@ export function placeText(options: PlotPlacementOptions = {}): Render {
         ...(abbr ? [{ width: measure(abbr, font, fontSize), height: height(1), cost: shortCost }] : [])
       ];
       return {
-        id: i,
+        id: ids[k],
         x: values.x![i],
         y: values.y![i],
         width: Math.max(...own.map((t) => measure(t, font, fontSize))),

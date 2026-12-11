@@ -261,6 +261,25 @@ describe('placeText', () => {
     expect(out.children[1].children[0].children.map((t) => t.textContent)).toEqual(['Saint-Pierre', 'et Miquelon']);
   });
 
+  it('finds each name again by its text for previous, when a filter changes the rows', () => {
+    let first: PlacementResult | undefined;
+    let second: PlacementResult | undefined;
+    // A wall right of Alpha sends it left the first time.
+    render(['Alpha', 'Beta'], [100, 300], [100, 200], { obstacles: [{ type: 'rect', box: [104, 90, 160, 110] }], onPlace: (r) => (first = r) }, [3, 3]);
+    expect(first!.labels[0].placement).toMatch(/left/);
+    expect(first!.labels.map((p) => p.id)).toEqual(['Alpha', 'Beta']);
+    // The next year: the wall is gone and the rows come in another order. Alpha stays left.
+    render(['Beta', 'Alpha'], [300, 102], [200, 101], { previous: first, onPlace: (r) => (second = r) }, [3, 3]);
+    expect(second!.labels[1].placement).toBe(first!.labels[0].placement);
+    // An id channel wins over the text; texts that repeat fall back to the index.
+    let byId: PlacementResult | undefined;
+    render(['Alpha', 'Beta'], [100, 300], [100, 200], { onPlace: (r) => (byId = r) }, [3, 3], undefined, { id: ['a', 'b'] });
+    expect(byId!.labels.map((p) => p.id)).toEqual(['a', 'b']);
+    let twice: PlacementResult | undefined;
+    render(['Paris', 'Paris'], [100, 300], [100, 200], { onPlace: (r) => (twice = r) }, [3, 3]);
+    expect(twice!.labels.map((p) => p.id)).toEqual([0, 1]);
+  });
+
   it('hands Plot scales to an obstacles function, and leaves an obstacles array as it was', () => {
     let seen: unknown;
     const x = (v: unknown) => Number(v) * 2;
