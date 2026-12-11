@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-11
+
+### Changed
+
+- `placeText`: the `short` form of a name costs 20 by default, not 100: it is set rather than a leader longer than 6 label heights. On the gallery's map of US state names at 525 px, Pennsylvania and Maryland went out on leaders of up to 150 px over other states; they take their postal code now, and no leader is longer than 61 px. `shortCost: 100` gives back the 0.6.0 behaviour
+
 ## [0.6.0] - 2026-12-11
 
 Observable Plot adapter, after remaking examples of the Plot gallery for a notebook, and what a bench of 15 examples at three widths (maps and charts, with Plot and without) showed about reading the result.
