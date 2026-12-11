@@ -144,7 +144,7 @@ Every label's symbol is an obstacle for the other labels. A symbol drawn without
 
 ### Ambiguity
 
-A label next to its symbol is ambiguous when another symbol, or a bare anchor, is as close to it as its own: the reader may attach it to the wrong feature. Such a spot costs `ambiguity.cost` (default 6, in position-rank units), decreasing to nothing for a symbol `ambiguity.margin` (default h/2) farther than the label's own. Symbols under the label are left to the soft cost, and labels with a leader are not concerned: the leader names their feature. The cost is computed once a label has a chance to be shown, so that hidden labels of a dense map cost nothing. Set `ambiguity: { cost: 0 }` to turn it off.
+A label next to its symbol is ambiguous when another symbol, or a bare anchor, is as close to it as its own: the reader may attach it to the wrong feature. Such a spot costs `ambiguity.cost` (default 6, in position-rank units), decreasing to nothing for a symbol `ambiguity.margin` (default h/2) farther than the label's own. Symbols under the label are left to the soft cost, and labels with a leader are not concerned: the leader names their feature. The cost is computed once a label has a chance to be shown, so that hidden labels of a dense map cost nothing. Set `ambiguity: { cost: 0 }` to turn it off. With `ambiguity: { hide: true }`, a cost is not enough: an optional point's name is never set next to its symbol where another symbol is as close (one on the same anchor aside), it goes on a leader or is hidden, with `reason: 'ambiguous'` when no spot was left. In a scatterplot, a name nearer another dot than its own misreads the data: it hides 6 of the 103 names on a scatterplot of 392 cars, and all the ambiguous ones.
 
 ### Leader lines
 
@@ -156,7 +156,7 @@ A label next to its symbol is ambiguous when another symbol, or a bare anchor, i
 - `orthogonal`: a vertical leg out of the symbol, then a horizontal one into the middle of the facing side, or the reverse into the top or bottom edge, as on many of the Atelier's maps.
 - `straight`: a single segment to the same port.
 
-A leader never crosses another label, another leader, or a hard obstacle, except for a `required` label left with no other way. Across a small (soft) symbol it pays the soft cost of a strip one label height wide. Restrict leaders to the labels that deserve them with `leader: false` on the others.
+A leader never crosses another label, another leader, or a hard obstacle, except for a `required` label left with no other way. It keeps off the other hard symbols by `symbolGap`, as off its own: one that grazes a dot seems to point at it. Nor does it run between a symbol and the name set next to it, through the gap that ties them. Across a small (soft) symbol it pays the soft cost of a strip one label height wide. Restrict leaders to the labels that deserve them with `leader: false` on the others.
 
 ### Zoom levels
 
@@ -223,7 +223,7 @@ new TextLayer({
 });
 ```
 
-**Observable Plot**: `placeText()`, from `@ateliercartographie/label-placer/plot`, is a `render` function for `Plot.text`. It reads the projected positions, the circles' radii through Plot's `r` scale (a custom `r` channel) and an optional `priority` channel (else the radius), measures the texts with the mark's font, places them and draws the leaders. Plot is not a dependency.
+**Observable Plot**: `placeText()`, from `@ateliercartographie/label-placer/plot`, is a `render` function for `Plot.text`. It reads the projected positions, the circles' radii through Plot's `r` scale (a custom `r` channel), the polygons of an optional `geometry` channel (GeoJSON, projected: a name inside its outline or outside it, never across, on two or three lines when that fits it inside) and an optional `priority` channel (else the radius, or the area of the polygon), measures the texts with the mark's font (a text Plot broke over lines by its longest line), places them and draws the leaders. Several text marks of a plot avoid each other: each one's names, leaders and symbols are obstacles for the marks drawn after it, the first one winning. Plot is not a dependency.
 
 ```js
 import { placeText } from '@ateliercartographie/label-placer/plot';
@@ -242,7 +242,17 @@ Plot.plot({
 });
 ```
 
-Its options are those of `placeLabels` in pixels, without `bounds` (the plot's frame), plus `land` (GeoJSON, projected: names prefer the sea), `obstacles` (in pixels, or a function of `project(lon, lat)`), `r` (the radius without an `r` channel, 3 for Plot's default dots), `required`, `dodge` (every label dodged to that side, for `Plot.selectLast` on a line chart, with the side margins in the bounds), `lineHeight`, `onPlace(result)` (keep it as the next `previous`) and `debug`: overlapping labels in red, a red cross at the anchor of a `blocked` label, a red ring where other labels took the room with a dashed line to each of them, the name and the reason in a `<title>`. Single-line texts only. `docs/exemple-plot.html` runs it on a map of Europe, on a scatterplot (Gapminder) and on a line chart named at the ends of its lines, each against Plot alone, at the width of the page.
+The names of polygons, inside their outline or outside it, from a `geometry` channel:
+
+```js
+Plot.text(states, Plot.centroid({
+  text: (d) => d.properties.name,
+  channels: { geometry: { value: (d) => d.geometry, scale: null } },
+  render: placeText({ required: true, land: nation })
+}))
+```
+
+Its options are those of `placeLabels` in pixels, without `bounds` (the plot's frame), plus `land` (GeoJSON, projected: names prefer the sea), `obstacles` (in pixels, or a function `(project, scales) => …` of `project(lon, lat)` and of Plot's scales, whose `x` and `y` take a chart's data to pixels: the line of a connected scatterplot, the points left unnamed, which Plot hands no `render`), `r` (the radius without an `r` channel, 3 for Plot's default dots), `required`, `symbolObstacles` (every symbol blocks by default, however small: a name over a dot hides a datum), `ambiguity` (`hide: true` by default: a name nearer another dot than its own misreads one), `wrap` (names of several words also tried on two and three lines, between words or after a hyphen: by default those of polygons only), a `short` channel (a short form of each text, a postal code or a number, set only where the full name finds no room at all, before hiding or overlapping it; `shortCost`, default 100, sets it earlier: 10 prefers it to a leader), `dodge` (every label dodged to that side, for `Plot.selectLast` on a line chart, with the side margins in the bounds), `lineHeight`, `onPlace(result, labels)` (keep the result as the next `previous`; the labels are what the engine got, in pixels) and `debug`: overlapping labels in red, a red cross at the anchor of a `blocked` label, a red ring where other labels took the room with a dashed line to each of them, the name and the reason in a `<title>`. `docs/exemple-plot.html` runs it on a map of Europe, on a scatterplot (Gapminder) and on a line chart named at the ends of its lines, each against Plot alone, at the width of the page.
 
 **Mapshaper**: `labels()`, from `@ateliercartographie/label-placer/mapshaper`, is a function for `-run`. It places the labels of the target layer, points or polygons, and returns the commands that draw them in the SVG output.
 
@@ -351,7 +361,7 @@ Algorithmic inspirations, none of whose code is reused: Christensen, Marks & Shi
 
 ## Demo
 
-`docs/comment-ca-marche.html` (in French) shows each step on the real engine, embedded in the page. `?zone=normandie`, `?zone=monde`, `?zone=departements` or `?zone=europe` switches its data from Bretagne to the communes of Normandie, the countries of the world (Equal Earth), the 96 départements of metropolitan France, named inside their outline or outside, on one or two lines, with the outline of France as a line obstacle, or the countries of Europe as a blank base map where every name is required. `docs/exemple-maplibre.html` places the communes of Bretagne on a MapLibre map, every half zoom, against MapLibre's own placement. `docs/exemple-plot.html` is a map and a scatterplot made with Observable Plot, through `placeText`, each to compare with Plot alone and at the width of the page, embedded in the page like the engine in the other one: both open from the file system, without a server. A slider sets the share of names to place, the most important first.
+`docs/comment-ca-marche.html` (in French) shows each step on the real engine, embedded in the page. `?zone=normandie`, `?zone=monde`, `?zone=departements` or `?zone=europe` switches its data from Bretagne to the communes of Normandie, the countries of the world (Equal Earth), the 96 départements of metropolitan France, named inside their outline or outside, on one or two lines, with the outline of France as a line obstacle, or the countries of Europe as a blank base map where every name is required. `docs/exemple-maplibre.html` places the communes of Bretagne on a MapLibre map, every half zoom, against MapLibre's own placement. `docs/exemple-plot.html` is a map and a scatterplot made with Observable Plot, through `placeText`, each to compare with Plot alone and at the width of the page, embedded in the page like the engine in the other one: both open from the file system, without a server. A slider sets the share of names to place, the most important first. `docs/hello-label-placer/` is the draft of an Observable notebook, examples of the Plot gallery remade with `placeText`, and `banc.html` there a bench of 15 examples, maps and charts, with Plot and without, at three widths, which counts and circles what hinders the reading of each (a leader between a symbol and its name, or grazing another symbol, a name nearer another symbol than its own, over its area's outline, across another mark's names); it needs a local server (`npx serve docs`).
 
 ## Benchmark
 

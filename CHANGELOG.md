@@ -5,6 +5,36 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [0.6.0] - 2026-12-11
+
+Observable Plot adapter, after remaking examples of the Plot gallery for a notebook, and what a bench of 15 examples at three widths (maps and charts, with Plot and without) showed about reading the result.
+
+### Added
+
+- `ambiguity: { hide: true }`: an optional point's name is never set next to its symbol where another symbol is as close as its own (one on the same anchor aside): it goes on a leader or is hidden, with the new `reason: 'ambiguous'` when no spot was left. On a scatterplot of 392 cars at 960 px, 26 of the 103 names shown were nearer another dot than their own; none are now, for 6 names fewer
+- `placeText`: names of polygons are also tried on two lines, then three, between words or after a hyphen (Alpes-de- / Haute-Provence), to fit in their area: North Dakota at 630 px, Rhode Island, Kingston upon Thames. `wrap: true` does it for every name, `wrap: false` for none
+- `placeText`: the text marks of a plot avoid each other: the names, leaders and symbols of one are obstacles for those drawn after it, with the gap that ties a name to its symbol. Capitals and state names, or the two ends of a slope chart, in two marks
+- `placeText`: a text Plot broke over lines (a `\n` in it) is measured by its longest line, its height by their number
+- `placeText`: `onPlace` gets the labels as the engine got them, in pixels, after the result
+- `placeText`: a `short` channel gives each text a short form, a postal code or a number, set only where the full name finds no room at all, rather than hide or overlap it. On the gallery's map of US state names, all required, in 10.5 px text on a map 400 to 500 px wide, Rhode Island and Connecticut overlapped, with up to 11 names over others; none do now, 3 to 13 states set as codes. `shortCost` (default 100, after every leader) sets it earlier: 10 prefers it to a leader, as an atlas would
+
+- `placeText`: a `geometry` channel (GeoJSON, projected with the plot's projection) names polygons, inside their outline or outside it, never across, as `Plot.text(states, Plot.centroid({channels: {geometry: {value: (d) => d.geometry, scale: null}}, render: placeText()}))`. Without a `priority` channel, the largest polygons come first
+- `placeText`: an `obstacles` function gets Plot's scales as its second argument, `(project, {x, y}) => …`, for the obstacles of a chart: the line of a connected scatterplot, the points left unnamed
+
+### Changed
+
+- A leader never runs between a symbol and the name set next to it, through the gap that ties them: on the map of US state capitals, Cheyenne's leader ran between Denver's dot and its name. Out of 1,202 communes of Bretagne, 4 names fewer
+- A leader keeps off the other hard symbols by `leader.symbolGap`, as off its own: one that grazes a dot seems to point at it (1 to 12 on each chart of the bench, 0 or 1 now). The reference scenes keep as many names or more (402 to 412 out of the 1,202 communes of Bretagne, 85 instead of 88 of its 100 largest), with fewer leaders (56 to 48, 66 to 55 in Normandie)
+- `placeText`: `ambiguity.hide` defaults to true
+- Polygons: 2 to 3 times faster, rings tested only where their bounding box allows: 869 to 326 ms for the names of the 177 countries of the world at 640 px, the same placements
+- `placeText`: every symbol blocks the other labels, however small (`symbolObstacles.hardMinRadius` defaults to 0, not a quarter of a label height): Plot's default dots (radius 3 under 11 px text) were soft, and names covered up to 23 of the 50 capitals on the gallery's map of US state capitals at 400 px, none now. `symbolObstacles` gives the engine's threshold back
+
+### Fixed
+
+- `placeText`: `land` was pushed into the caller's `obstacles` array at each render, so that the land piled up in it from one render to the next
+
 ## [0.5.0] - 2026-11-02
 
 Polygon labels, after tests in Khartis on Latin America: a name set next to its area points into it.
