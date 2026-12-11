@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-11
+
+### Fixed
+
+- `placeText`: `previous` found nothing again in a filtered mark (one year of a series), whose rows change their index in the data at each render, and kept no name in place. Each name is now found by its text, or by an `id` channel when texts repeat.
+
 ## [0.6.1] - 2026-12-11
 
 ### Changed
