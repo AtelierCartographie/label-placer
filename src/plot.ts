@@ -24,8 +24,9 @@ interface PlotValues {
   priority?: ArrayLike<number>;
   mode?: ArrayLike<LabelMode>;
   /**
-   * A short form of each text, a postal code or a number (a custom channel, no scale): by
-   * default set only where the full one finds no room at all, rather than hide or overlap it.
+   * A short form of each text, a postal code or a number (a custom channel, no scale): set
+   * where the full one finds no room near its symbol, rather than send it far on a leader,
+   * hide it or overlap it.
    */
   short?: ArrayLike<unknown>;
   /** The polygon each label names, as GeoJSON in longitude and latitude (a custom channel, no scale). */
@@ -107,8 +108,9 @@ export interface PlotPlacementOptions extends Omit<PlaceOptions, 'bounds' | 'obs
    */
   wrap?: boolean;
   /**
-   * Extra cost of the form of a `short` channel. Default 100: after every leader, a last resort
-   * before hiding or overlapping a name. 10 sets it instead of a leader, as an atlas would.
+   * Extra cost of the form of a `short` channel, in the units of a leader's cost (8, plus 2 a
+   * label height of length). Default 20: rather than a leader longer than 6 label heights. 10
+   * sets it instead of almost any leader, as an atlas would; 100, only before hiding or overlapping.
    */
   shortCost?: number;
   /** Every label `required`, for a blank base map. A `mode` channel wins. */
@@ -136,8 +138,8 @@ export interface PlotPlacementOptions extends Omit<PlaceOptions, 'bounds' | 'obs
 
 const SVG = 'http://www.w3.org/2000/svg';
 const LAND_COST = 2.5;
-/** Extra cost of the `short` form: more than any leader, so a last resort before hiding or overlapping. */
-const SHORT_COST = 100;
+/** Extra cost of the `short` form: more than a leader of up to 6 label heights, less than a longer one. */
+const SHORT_COST = 20;
 
 /**
  * What the `placeText` marks of a plot have set so far, by its svg: their names, leaders and
@@ -187,7 +189,7 @@ export function placeText(options: PlotPlacementOptions = {}): Render {
       const short = values.short?.[i];
       const abbr = short == null || short === '' || String(short) === own.join(' ') ? null : String(short);
       broken[k] = [...splits.map((b) => b.lines), ...(abbr ? [[abbr]] : [])];
-      // Each line more costs a little more; the short form, by default more than any leader.
+      // Each line more costs a little more; the short form, more than a short leader.
       const layouts = [
         ...splits.map((b, n) => ({ width: b.width, height: height(b.lines.length), cost: 0.5 * (n + 1) })),
         ...(abbr ? [{ width: measure(abbr, font, fontSize), height: height(1), cost: shortCost }] : [])

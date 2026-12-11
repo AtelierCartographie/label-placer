@@ -173,7 +173,7 @@ describe('placeText', () => {
     expect(out.children[1].children[0].children.map((t) => t.textContent)).toEqual(['Alpes-de-', 'Haute-Provence']);
   });
 
-  it('sets the short form of a name only where the full one finds no room at all', () => {
+  it('sets the short form of a name where the full one finds no room', () => {
     // Hard everywhere but a 40 × 20 window around the dot: room for "RI", not for "Rhode Island".
     const walls = [
       [0, 0, 400, 140],
