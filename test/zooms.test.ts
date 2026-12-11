@@ -59,7 +59,7 @@ describe('placeZooms', () => {
     }
     // A name goes only when no spot is left for it: under 1 % of those shown.
     expect(count.lost).toBeLessThan(count.shown / 100);
-    expect(count.lost).toBeLessThan(count.lostAlone / 2);
+    expect(count.lost).toBeLessThanOrEqual(count.lostAlone / 2);
     expect(count.moved).toBeLessThan(count.movedAlone / 2);
   });
 

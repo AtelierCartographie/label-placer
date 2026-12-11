@@ -23,6 +23,11 @@ export interface Candidate {
    * bounds. Zero for a clean candidate.
    */
   hard: number;
+  /**
+   * For a label set next to its symbol without a leader: the box and the gap up to the symbol's
+   * edge, which ties them. No leader may run through it, between a name and what it names.
+   */
+  tie: Box | null;
   /** Bounding box of the label box and its leader. */
   bx0: number;
   by0: number;
@@ -77,7 +82,7 @@ export function makeCandidate(
       bx1 = Math.max(bx1, x);
       by1 = Math.max(by1, y);
     }
-  return { x0: box[0], y0: box[1], x1: box[2], y1: box[3], cost, placement, ring, textAnchor, baseline, leader, layout: 0, overflow: 0, hard: 0, bx0, by0, bx1, by1 };
+  return { x0: box[0], y0: box[1], x1: box[2], y1: box[3], cost, placement, ring, textAnchor, baseline, leader, layout: 0, overflow: 0, hard: 0, tie: null, bx0, by0, bx1, by1 };
 }
 
 /** Grid of offsets, in label heights, for a label inside its polygon: nearest to the anchor first. */
@@ -210,7 +215,15 @@ function layoutCandidates(label: LabelInput, w: number, h: number, s: CandidateS
         // Next to an area, a name reads as its neighbour's as well: a short leader into it tells which.
         const tick = symbol?.type === 'polygon' && rings.length > 1 ? leaderGeometry({ anchor: [x, y], symbol, box, style: s.leaderStyle, polygonInset: s.unit }) : null;
         if (tick) out.push(makeCandidate(box, rank + TICK_COST, position, 0, textAnchor, baseline, tick));
-        out.push(makeCandidate(box, rank + (tick ? TICK_COST + NO_TICK_COST : 0), position, 0, textAnchor, baseline, null));
+        const bare = makeCandidate(box, rank + (tick ? TICK_COST + NO_TICK_COST : 0), position, 0, textAnchor, baseline, null);
+        // The gap between a name and its symbol ties them: no other leader may run through it.
+        if (symbol?.type !== 'polygon') {
+          // The point of the symbol's edge facing the label: back from the box by the gap.
+          const ex = px - dx * s.gap * k;
+          const ey = py - dy * s.gap * k;
+          bare.tie = [Math.min(box[0], ex), Math.min(box[1], ey), Math.max(box[2], ex), Math.max(box[3], ey)];
+        }
+        out.push(bare);
         continue;
       }
       const leader = leaderGeometry({ anchor: [x, y], symbol, box, style: s.leaderStyle, symbolGap: s.symbolGap, minGap: s.minGap, polygonInset: s.unit });

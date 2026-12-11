@@ -6,21 +6,21 @@
 4 #4 | hidden labels
 6 #6 | hidden labels
 7 #7 | hidden labels
-8 #8 | bottom:2:0 288.2,159.9
-10 #10 | hidden labels
+8 #8 | hidden labels
+10 #10 | right:1:0 238.3,174.9
 11 #11 | bottom-right:1:0 326.1,138.7
 12 #12 | hidden labels
 13 #13 | hidden obstacles
-14 #14 | hidden labels
+14 #14 | hidden obstacles
 15 #15 | hidden labels
 16 #16 | hidden obstacles
 17 #17 | hidden labels
 18 #18 | bottom-left:2:0 84.3,228.3
-19 #19 | right:1:0 337.1,72.9
+19 #19 | top:2:0 301.4,33.7
 20 #20 | hidden labels
 21 #21 | bottom:0:0 113.8,196.1 overlapping
 22 #22 | hidden labels
-23 #23 | bottom:1:0 252.9,134.9 overlapping
+23 #23 | bottom-left:0:0 232.3,119.7 overlapping
 25 #25 | center:0:0 260.8,59.5
 26 #26 | hidden obstacles
 27 #27 | hidden obstacles
@@ -34,7 +34,7 @@
 35 #35 | top-left:0:0 83.5,125.6 overlapping
 36 #36 | hidden labels
 37 #37 | hidden labels
-38 #38 | hidden labels
+38 #38 | hidden obstacles
 39 #39 | hidden obstacles
 40 #40 | hidden obstacles
 41 #41 | hidden obstacles
@@ -68,13 +68,13 @@
 72 #72 | bottom:2:1 166.2,218.0
 73 #73 | hidden obstacles
 74 #74 | hidden labels
-75 #75 | top:2:0 304.6,38.1
+75 #75 | top-right:0:0 340.1,70.4
 76 #76 | hidden labels
 77 #77 | hidden labels
 78 #78 | pinned:0:0 321.9,101.2
 79 #79 | hidden obstacles
 80 #80 | hidden obstacles
-81 #81 | bottom-right:1:0 206.3,193.0 overlapping
+81 #81 | bottom-right:1:1 189.0,200.0 overlapping
 82 #82 | dodge:0:0 52.8,195.3
 83 #83 | hidden obstacles
 84 #84 | hidden labels
@@ -86,7 +86,7 @@
 90 #90 | hidden labels
 91 #91 | bottom-right:1:0 323.5,127.2 overlapping
 92 #92 | pinned:0:0 134.3,112.0 overlapping
-94 #94 | hidden labels
+94 #94 | hidden obstacles
 95 #95 | hidden labels
 96 #96 | margin:1:0 174.5,7.0 overlapping
 97 #97 | pinned:0:0 199.5,196.9 overlapping

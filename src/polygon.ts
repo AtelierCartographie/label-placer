@@ -14,27 +14,42 @@ export function ringsBox(rings: Point[][]): Box {
   return [x0, y0, x1, y1];
 }
 
+/** Bounding boxes of single rings, kept: a ring the point or box is clear of is skipped. */
+const ringBoxes = new WeakMap<Point[], Box>();
+export function ringBox(ring: Point[]): Box {
+  let box = ringBoxes.get(ring);
+  if (!box) ringBoxes.set(ring, (box = ringsBox([ring])));
+  return box;
+}
+
 /** Whether the point is inside the rings, by the even-odd rule (holes are rings too). */
 export function pointInRings(x: number, y: number, rings: Point[][]): boolean {
   let inside = false;
-  for (const ring of rings)
+  for (const ring of rings) {
+    // Out of the ring's box, the ray crosses it an even number of times, or not at all.
+    const [rx0, ry0, rx1, ry1] = ringBox(ring);
+    if (x < rx0 || x > rx1 || y < ry0 || y > ry1) continue;
     for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
       const [xi, yi] = ring[i];
       const [xj, yj] = ring[j];
       if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
     }
+  }
   return inside;
 }
 
 /** Whether an edge of the rings crosses the open box. */
 function edgesCross([x0, y0, x1, y1]: Box, rings: Point[][]): boolean {
-  for (const ring of rings)
+  for (const ring of rings) {
+    const [rx0, ry0, rx1, ry1] = ringBox(ring);
+    if (rx1 < x0 || rx0 > x1 || ry1 < y0 || ry0 > y1) continue;
     for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
       const [ax, ay] = ring[j];
       const [bx, by] = ring[i];
       if ((ax < x0 && bx < x0) || (ax > x1 && bx > x1) || (ay < y0 && by < y0) || (ay > y1 && by > y1)) continue;
       if (segmentHitsBox(ax, ay, bx, by, x0, y0, x1, y1)) return true;
     }
+  }
   return false;
 }
 

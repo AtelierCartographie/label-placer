@@ -4,7 +4,7 @@ import { Features } from './features.ts';
 import { Grid } from './grid.ts';
 import { flushAlignment, leaderGeometry, symbolExtent } from './leader.ts';
 import { ObstacleRaster } from './obstacles.ts';
-import { boxRelation, boxRingsDistance, pointInRings, ringsBox } from './polygon.ts';
+import { boxRelation, boxRingsDistance, pointInRings, ringBox, ringsBox } from './polygon.ts';
 import type { Box, GroupInput, LabelInput, LabelMode, LabelSymbol, PlaceOptions, PlacedGroup, PlacedLabel, PlacementResult, Point } from './types.ts';
 
 const MODE_RANK: Record<LabelMode, number> = { pinned: 0, required: 1, optional: 2 };
@@ -116,8 +116,8 @@ function leadersAlong(a: Point[], b: Point[], gap: number): boolean {
 function candidatesConflict(a: Candidate, b: Candidate, spacing = 0, leaderGap = 0): boolean {
   const sp = spacing > 0 && !(STACKED.has(a.placement) && STACKED.has(b.placement)) ? spacing : 0;
   if (boxesOverlap(a.x0 - sp, a.y0 - sp, a.x1 + sp, a.y1 + sp, b.x0, b.y0, b.x1, b.y1)) return true;
-  if (a.leader && leaderHitsBox(a.leader, b, sp)) return true;
-  if (b.leader && leaderHitsBox(b.leader, a, sp)) return true;
+  if (a.leader && (leaderHitsBox(a.leader, b, sp) || (b.tie && leaderHitsRect(a.leader, b.tie)))) return true;
+  if (b.leader && (leaderHitsBox(b.leader, a, sp) || (a.tie && leaderHitsRect(b.leader, a.tie)))) return true;
   if (a.leader && b.leader) {
     for (let i = 1; i < a.leader.length; i++)
       for (let j = 1; j < b.leader.length; j++) {
@@ -176,11 +176,21 @@ function spread(targets: number[], sizes: number[], gap: number, [lo, hi]: [numb
 }
 
 function leaderHitsBox(leader: Point[], c: Candidate, margin = 0): boolean {
+  return leaderHitsRect(leader, [c.x0 - margin, c.y0 - margin, c.x1 + margin, c.y1 + margin]);
+}
+
+function leaderHitsRect(leader: Point[], [x0, y0, x1, y1]: Box): boolean {
   for (let i = 1; i < leader.length; i++) {
     const [p, q] = [leader[i - 1], leader[i]];
-    if (segmentHitsBox(p[0], p[1], q[0], q[1], c.x0 - margin, c.y0 - margin, c.x1 + margin, c.y1 + margin)) return true;
+    if (segmentHitsBox(p[0], p[1], q[0], q[1], x0, y0, x1, y1)) return true;
   }
   return false;
+}
+
+/** What a candidate occupies on the grid: its box, its leader, the gap tying it to its symbol. */
+function extent(c: Candidate): Box {
+  const t = c.tie;
+  return t ? [Math.min(c.bx0, t[0]), Math.min(c.by0, t[1]), Math.max(c.bx1, t[2]), Math.max(c.by1, t[3])] : [c.bx0, c.by0, c.bx1, c.by1];
 }
 
 export class Placer {
@@ -211,6 +221,10 @@ export class Placer {
   /** Closest two leaders may run alongside each other. */
   private readonly leaderGap: number;
   private readonly ambiguityMargin: number;
+  /** `ambiguity.hide`: optional labels never set next to their symbol as close to another one. */
+  private readonly hideAmbiguous: boolean;
+  /** Labels every spot of which next to the symbol was ambiguous, and with no leader to go on. */
+  private readonly ambiguousOnly: Uint8Array;
   private readonly resolved: Uint8Array;
   private readonly polygons: Grid;
   private readonly polygonBoxes: Box[] = [];
@@ -296,8 +310,11 @@ export class Placer {
     this.ambiguityCost = options.ambiguity?.cost ?? 6;
     this.leaderGap = LEADER_GAP * unit;
     this.ambiguityMargin = options.ambiguity?.margin ?? 0.5 * unit;
-    this.features = this.ambiguityCost > 0 ? new Features(input, options.bounds, unit * 2) : null;
+    this.hideAmbiguous = options.ambiguity?.hide ?? false;
+    // Symbols, for the ambiguity of a name and for leaders that graze them.
+    this.features = new Features(input, options.bounds, unit * 2);
     this.resolved = new Uint8Array(n);
+    this.ambiguousOnly = new Uint8Array(n);
     // A block names several features: no ambiguity with any of them.
     this.resolved.fill(1, this.count);
     // Polygons, for a label next to its own one: it must not land in another.
@@ -395,16 +412,29 @@ export class Placer {
       crossed += raster.coveredLength(...c.leader![k - 1], ...c.leader![k]);
       softCrossed += raster.coveredLength(...c.leader![k - 1], ...c.leader![k], true);
     }
+    // A leader that grazes another hard symbol seems to point at it: like one across it.
+    const grazed = !!c.leader && c.ring > 0 && this.grazes(i, c.leader);
     const hit =
-      this.hardRects.some((r) => boxesOverlap(c.x0, c.y0, c.x1, c.y1, r[0], r[1], r[2], r[3])) || coverage > 0 || (crossed > 0 && !leaderOverSymbols) || lines > 0 || astride;
+      this.hardRects.some((r) => boxesOverlap(c.x0, c.y0, c.x1, c.y1, r[0], r[1], r[2], r[3])) ||
+      coverage > 0 ||
+      ((crossed > 0 || grazed) && !leaderOverSymbols) ||
+      lines > 0 ||
+      astride;
     // A leader over a symbol, or a soft line under a box, counts as a strip one label height wide.
     const over = leaderOverSymbols ? crossed : 0;
     if (softCost > 0) c.cost += (softCost * (raster.softArea(box) + (softCrossed + over + raster.softLineLength(box)) * unit)) / (unit * unit);
     c.cost += raster.polygonCost(box);
     if (!outside && !hit) return false;
     const area = (c.x1 - c.x0) * (c.y1 - c.y0);
-    c.hard = (coverage + lines) / (this.resolution * this.resolution) + crossed * unit + areaOutside(box, this.bounds) + (astride ? area / 2 : 0);
+    c.hard = (coverage + lines) / (this.resolution * this.resolution) + crossed * unit + areaOutside(box, this.bounds) + (astride ? area / 2 : 0) + (grazed ? (unit * unit) / 4 : 0);
     return true;
+  }
+
+  /** Whether a leader of label i passes closer than the leader gap to another hard symbol. */
+  private grazes(i: number, leader: Point[]): boolean {
+    for (let k = 1; k < leader.length; k++)
+      if (this.features?.grazes(i, leader[k - 1], leader[k], this.settings.symbolGap, this.hardMin)) return true;
+    return false;
   }
 
   /**
@@ -631,18 +661,28 @@ export class Placer {
 
   /** Add the ambiguity cost to the candidates next to the symbol, once, and sort them again. */
   private resolve(i: number): Candidate[] {
-    const list = this.feasible[i];
-    if (!this.features || this.resolved[i]) return list;
+    let list = this.feasible[i];
+    if (!this.features || (this.ambiguityCost <= 0 && !this.hideAmbiguous) || this.resolved[i]) return list;
     this.resolved[i] = 1;
     const symbol = this.labels[i].symbol;
     if (symbol?.type === 'area' || this.fixed(i)) return list;
+    // A point's name as close to another symbol as to its own names either: hidden rather, if asked.
+    const hide = this.hideAmbiguous && this.mode(i) === 'optional' && symbol?.type !== 'polygon';
+    let dropped = 0;
     for (const c of list) {
       if (c.leader || c.placement === 'inside' || c.placement === 'center') continue;
       const box: Box = [c.x0, c.y0, c.x1, c.y1];
       const own = symbol?.type === 'polygon' ? boxRingsDistance(box, symbol.rings) : undefined;
-      let ambiguity = this.features.ambiguity(i, box, this.ambiguityMargin, own);
+      let ambiguity = this.features.ambiguity(i, box, this.ambiguityMargin, own, hide);
       if (own !== undefined && ambiguity < 1) ambiguity = Math.max(ambiguity, this.outlineAmbiguity(i, box, own));
-      c.cost += this.ambiguityCost * ambiguity;
+      if (hide && ambiguity >= 1) {
+        c.cost = Infinity;
+        dropped++;
+      } else c.cost += this.ambiguityCost * ambiguity;
+    }
+    if (dropped) {
+      list = this.feasible[i] = list.filter((c) => c.cost < Infinity);
+      if (!list.length && !this.farther[i].length) this.ambiguousOnly[i] = 1;
     }
     list.sort((a, b) => a.cost - b.cost);
     return list;
@@ -679,7 +719,8 @@ export class Placer {
         const y = y0 + ((b + 0.5) / 3) * (y1 - y0);
         for (const k of near) {
           const s = this.labels[k].symbol;
-          if (s?.type !== 'polygon' || !pointInRings(x, y, s.rings)) continue;
+          const pb = this.polygonBoxes[k];
+          if (s?.type !== 'polygon' || x < pb[0] || x > pb[2] || y < pb[1] || y > pb[3] || !pointInRings(x, y, s.rings)) continue;
           share += (this.current[k]?.placement === 'center' ? NAMED_NEIGHBOUR : EMPTY_NEIGHBOUR) / 15;
           break;
         }
@@ -705,7 +746,12 @@ export class Placer {
             if (k === i || crossed.has(k) || sym?.type !== 'polygon') continue;
             const [x0, y0, x1, y1] = this.polygonBoxes[k];
             if (Math.max(ax, bx) < x0 || Math.min(ax, bx) > x1 || Math.max(ay, by) < y0 || Math.min(ay, by) > y1) continue;
-            if (sym.rings.some((r) => r.some((p, e) => segmentsCross(ax, ay, bx, by, ...r[e === 0 ? r.length - 1 : e - 1], ...p))) && boxRelation(box, sym.rings, this.polygonBoxes[k]) === 'outside') crossed.add(k);
+            const across = sym.rings.some((r) => {
+              const [rx0, ry0, rx1, ry1] = ringBox(r);
+              if (Math.max(ax, bx) < rx0 || Math.min(ax, bx) > rx1 || Math.max(ay, by) < ry0 || Math.min(ay, by) > ry1) return false;
+              return r.some((p, e) => segmentsCross(ax, ay, bx, by, ...r[e === 0 ? r.length - 1 : e - 1], ...p));
+            });
+            if (across && boxRelation(box, sym.rings, this.polygonBoxes[k]) === 'outside') crossed.add(k);
           }
     }
     return crossed.size;
@@ -759,7 +805,8 @@ export class Placer {
         let land = false;
         for (const k of near) {
           const s = this.labels[k].symbol;
-          if (s?.type === 'polygon' && pointInRings(x, y, s.rings)) {
+          const pb = this.polygonBoxes[k];
+          if (s?.type === 'polygon' && x >= pb[0] && x <= pb[2] && y >= pb[1] && y <= pb[3] && pointInRings(x, y, s.rings)) {
             land = true;
             break;
           }
@@ -806,7 +853,8 @@ export class Placer {
     const s = ++this.stampValue;
     const g = this.grid;
     const sp = spaced ? this.spacing : 0;
-    const [i0, j0, i1, j1] = g.range(c.bx0 - sp, c.by0 - sp, c.bx1 + sp, c.by1 + sp);
+    const [x0, y0, x1, y1] = extent(c);
+    const [i0, j0, i1, j1] = g.range(x0 - sp, y0 - sp, x1 + sp, y1 + sp);
     for (let j = j0; j <= j1; j++)
       for (let ii = i0; ii <= i1; ii++)
         for (const k of g.cells[j * g.nx + ii]) {
@@ -834,14 +882,14 @@ export class Placer {
     if (this.journal && !this.journal.has(i)) this.journal.set(i, this.current[i]);
     if (this.current[i]) this.unplace(i);
     this.current[i] = c;
-    this.grid.insert(i, c.bx0, c.by0, c.bx1, c.by1);
+    this.grid.insert(i, ...extent(c));
   }
 
   unplace(i: number): void {
     if (this.journal && !this.journal.has(i)) this.journal.set(i, this.current[i]);
     const c = this.current[i];
     if (!c) return;
-    this.grid.remove(i, c.bx0, c.by0, c.bx1, c.by1);
+    this.grid.remove(i, ...extent(c));
     this.current[i] = null;
   }
 
@@ -1424,6 +1472,7 @@ export class Placer {
     // In order of cost, ambiguity left aside: costing it for every hidden label of a dense map
     // would take longer than placing them.
     const clean = [...this.feasible[i], ...this.farther[i]];
+    if (!clean.length && this.ambiguousOnly[i]) return { ...none, reason: 'ambiguous' };
     if (!clean.length) {
       const [x0, y0, x1, y1] = this.bounds;
       const out = this.blocked[i].length > 0 && this.blocked[i].every((c) => c.bx0 < x0 || c.by0 < y0 || c.bx1 > x1 || c.by1 > y1);

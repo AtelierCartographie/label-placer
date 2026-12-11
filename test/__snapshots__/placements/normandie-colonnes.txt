@@ -1,16 +1,16 @@
 # Normandie, espacement et colonnes: 223 shown, 2419 hidden, 0 overlapping
 2 Val-au-Perche | top:0:0 689.9,678.3
-11 La Rivière-Saint-Sauveur | column:1:0 486.9,254.9
-16 Pont-l'Évêque | bottom:2:0 575.1,330.8
-32 Touques | column:1:0 521.0,273.4
-42 Honfleur | column:1:0 521.0,240.8
-44 Trouville-sur-Mer | hidden labels
+11 La Rivière-Saint-Sauveur | hidden labels
+16 Pont-l'Évêque | right:0:0 608.4,296.4
+32 Touques | left:0:0 532.3,273.4
+42 Honfleur | bottom:0:0 589.6,257.1
+44 Trouville-sur-Mer | top-left:0:0 510.0,255.5
 45 Ranville | hidden labels
 46 Hérouvillette | hidden labels
 51 Bavent | hidden labels
 55 Cabourg | hidden labels
 63 Dozulé | right:0:0 536.7,314.8
-69 Villers-sur-Mer | bottom-right:0:0 564.3,289.5
+69 Villers-sur-Mer | hidden labels
 75 Dives-sur-Mer | hidden labels
 76 Ouistreham | right:0:0 495.1,295.2
 81 Bernières-sur-Mer | column:1:0 385.4,235.5
@@ -49,7 +49,7 @@
 196 Bourguébus | hidden labels
 197 Baron-sur-Odon | hidden labels
 199 Mouen | hidden labels
-201 Saint-Germain-la-Blanche-Herbe | hidden labels
+201 Saint-Germain-la-Blanche-Herbe | hidden obstacles
 202 Ifs | bottom:0:0 440.1,360.4
 203 Bretteville-sur-Odon | left:0:0 377.2,335.6
 204 Fleury-sur-Orne | bottom-left:0:0 395.0,352.9
@@ -62,11 +62,11 @@
 212 Fontaine-Étoupefour | hidden labels
 213 Éterville | hidden labels
 217 Orbec | hidden labels
-227 Valorbiquet | hidden labels
+227 Valorbiquet | top-right:0:0 633.2,366.2
 246 Potigny | right:0:0 484.7,412.4
 248 Falaise | top-right:0:0 493.4,431.2
-287 Saint-Désir | bottom-right:1:0 614.9,369.1
-288 Lisieux | bottom-left:1:0 554.2,369.7
+287 Saint-Désir | bottom:0:0 579.8,362.0
+288 Lisieux | top:0:0 584.3,335.5
 291 Vimoutiers | bottom:0:0 574.0,442.3
 292 Livarot-Pays-d'Auge | right:0:0 610.3,402.8
 310 Clécy | hidden labels
@@ -105,7 +105,7 @@
 677 La Lande-Patry | hidden labels
 679 Tinchebray-Bocage | left:0:0 292.4,485.3
 730 Le Molay-Littry | left:0:0 274.8,301.5
-732 Bayeux | bottom-left:0:0 333.7,301.3
+732 Bayeux | bottom-right:0:0 375.3,301.3
 733 Saint-Vigor-le-Grand | top:0:0 358.3,279.2
 734 Vire Normandie | top-right:0:0 338.9,443.9
 737 Souleuvre en Bocage | right:0:0 364.2,417.6
@@ -120,8 +120,8 @@
 775 Les Monts d'Aunay | bottom:0:0 367.9,400.0
 793 Val d'Arry | hidden labels
 813 Saint-Manvieu-Norrey | hidden labels
-814 Carpiquet | top-left:2:0 377.2,302.6
-816 Rots | hidden labels
+814 Carpiquet | hidden labels
+816 Rots | top:0:0 409.4,309.0
 818 Cairon | hidden labels
 819 Moulins en Bessin | hidden labels
 823 Creully sur Seulles | hidden labels
@@ -139,21 +139,21 @@
 978 Blangy-sur-Bresle | top-right:0:0 980.5,50.4
 988 Buchy | top-right:0:0 886.7,181.2
 1000 Neufchâtel-en-Bray | column:1:0 943.8,128.9
-1056 Goderville | left:0:0 599.2,160.7
+1056 Goderville | top-left:2:0 583.8,134.9
 1086 Fécamp | top-left:0:0 607.3,107.6
 1106 Sainte-Adresse | hidden obstacles
-1108 Fontaine-la-Mallet | column:1:0 496.7,203.4
-1109 Montivilliers | top-left:2:0 532.6,169.2
+1108 Fontaine-la-Mallet | hidden obstacles
+1109 Montivilliers | column:1:0 447.8,202.1
 1110 Fontenay | top-right:0:0 601.5,181.8
-1112 Cauville-sur-Mer | top:2:0 566.3,144.0
+1112 Cauville-sur-Mer | left:0:0 526.9,177.8
 1118 Saint-Jouin-Bruneval | hidden labels
 1128 Rogerville | hidden labels
 1129 Gainneville | hidden labels
-1132 Criquetot-l'Esneval | hidden labels
+1132 Criquetot-l'Esneval | top-left:0:0 558.1,151.5
 1134 Gonfreville-l'Orcher | bottom-right:2:0 653.5,241.4
-1139 Octeville-sur-Mer | column:1:0 496.7,189.2
+1139 Octeville-sur-Mer | column:1:0 437.7,188.0
 1140 Harfleur | top-right:0:0 605.3,201.0
-1141 Le Havre | column:1:0 512.7,217.6
+1141 Le Havre | left:0:0 516.5,216.0
 1142 Saint-Vigor-d'Ymonville | hidden obstacles
 1149 Saint-Romain-de-Colbosc | hidden labels
 1161 Angerville-l'Orcher | hidden labels
@@ -168,12 +168,12 @@
 1201 La Frénaye | hidden labels
 1202 Lillebonne | bottom-left:0:0 638.0,220.1
 1204 Criel-sur-Mer | left:0:0 829.2,25.6
-1206 Le Tréport | column:1:0 929.0,7.9
-1208 Eu | column:1:0 911.6,22.1
-1235 Saint-Nicolas-d'Aliermont | column:1:0 957.0,84.2
-1236 Arques-la-Bataille | column:1:0 941.9,70.1
+1206 Le Tréport | bottom:2:0 879.6,44.5
+1208 Eu | right:0:0 899.8,13.9
+1235 Saint-Nicolas-d'Aliermont | right:0:0 895.0,77.6
+1236 Arques-la-Bataille | bottom-right:1:0 863.1,94.2
 1237 Envermeu | hidden labels
-1243 Petit-Caux | right:0:0 867.6,47.8
+1243 Petit-Caux | bottom:0:0 839.4,60.5
 1249 Saint-Aubin-Celloville | hidden labels
 1250 La Neuville-Chant-d'Oisel | hidden labels
 1251 Saint-Étienne-du-Rouvray | column:1:0 956.3,267.1
@@ -195,7 +195,7 @@
 1282 Fontaine-le-Bourg | column:1:0 892.6,197.6
 1286 Bosc-Guérard-Saint-Adrien | hidden labels
 1287 Bois-Guillaume | hidden labels
-1288 Amfreville-la-Mi-Voie | hidden labels
+1288 Amfreville-la-Mi-Voie | hidden obstacles
 1290 Darnétal | hidden labels
 1292 Quincampoix | hidden labels
 1303 Saint-Martin-Osmonville | hidden labels
@@ -203,7 +203,7 @@
 1337 Saint-Saëns | column:1:0 929.6,157.2
 1341 Saint-Pierre-lès-Elbeuf | hidden labels
 1343 Tourville-la-Rivière | hidden labels
-1344 Oissel | left:2:0 756.3,282.3
+1344 Oissel | bottom:2:0 801.1,319.5
 1346 Pavilly | top-left:0:0 750.8,184.9
 1347 Hénouville | hidden labels
 1350 Roumare | hidden obstacles
@@ -215,7 +215,7 @@
 1364 Malaunay | top:2:0 790.6,176.2
 1365 Eslettes | hidden labels
 1366 Notre-Dame-de-Bondeville | hidden labels
-1367 Déville-lès-Rouen | hidden labels
+1367 Déville-lès-Rouen | hidden obstacles
 1368 Le Grand-Quevilly | hidden labels
 1369 Le Petit-Quevilly | left:0:0 748.2,247.6
 1371 Mont-Saint-Aignan | hidden obstacles
@@ -232,13 +232,13 @@
 1438 Yerville | right:0:0 778.5,155.6
 1445 Val-de-Saâne | top:0:0 773.8,132.2
 1463 Val-de-Scie | column:1:0 928.3,143.1
-1466 Grand-Couronne | hidden labels
+1466 Grand-Couronne | bottom-left:0:0 741.4,285.8
 1467 Saint-Aubin-lès-Elbeuf | hidden labels
 1468 Caudebec-lès-Elbeuf | hidden labels
-1469 Cléon | bottom-right:1:0 811.7,310.3
+1469 Cléon | hidden labels
 1470 La Bouille | hidden labels
 1472 La Londe | hidden labels
-1473 Elbeuf | column:1:0 766.6,340.8
+1473 Elbeuf | bottom-left:0:0 760.1,312.3
 1475 Saint Martin de l'If | hidden labels
 1477 Sainte-Marguerite-sur-Duclair | hidden obstacles
 1481 Duclair | hidden labels
@@ -289,9 +289,9 @@
 1807 Gaillon | column:1:0 948.2,344.5
 1831 Manneville-sur-Risle | hidden labels
 1834 Pont-Audemer | top:0:0 658.9,259.5
-1835 Beuzeville | bottom-right:0:0 640.9,284.2
-1838 Cormeilles | hidden labels
-1845 Épaignes | bottom-left:0:0 616.4,309.5
+1835 Beuzeville | left:0:0 587.8,274.5
+1838 Cormeilles | left:0:0 595.6,312.4
+1845 Épaignes | right:0:0 662.6,300.6
 1881 Brionne | bottom-right:0:0 728.8,345.0
 1918 Rugles | left:1:0 670.0,476.5
 1929 Gauville-la-Campagne | hidden labels
@@ -323,20 +323,20 @@
 2057 Le Neubourg | bottom-right:0:0 784.9,362.7
 2058 Conches-en-Ouche | right:0:0 804.4,425.1
 2059 Sainte-Colombe-la-Commanderie | hidden labels
-2071 Le Thuit de l'Oison | column:1:0 723.6,326.7
+2071 Le Thuit de l'Oison | hidden labels
 2082 Bosroumois | hidden labels
-2083 Grand Bourgtheroulde | bottom-left:0:0 696.6,305.9
+2083 Grand Bourgtheroulde | bottom-left:2:0 679.9,322.6
 2084 Saint-Ouen-de-Thouberville | hidden labels
 2089 Saint-Ouen-du-Tilleul | hidden labels
 2105 Serquigny | hidden labels
-2106 Nassandres sur Risle | top-left:0:0 661.7,351.1
+2106 Nassandres sur Risle | top-left:1:0 653.3,342.8
 2114 Le Fidelaire | bottom:0:0 728.8,439.1
 2127 Mesnil-en-Ouche | bottom:0:0 701.9,415.2
 2131 Beaumont-le-Roger | right:0:0 765.0,378.8
 2132 Bernay | right:0:0 698.2,374.2
-2139 Routot | hidden labels
+2139 Routot | bottom-left:1:0 687.6,282.4
 2159 Rougemontiers | hidden labels
-2172 Bourg-Achard | bottom-left:0:0 700.2,284.6
+2172 Bourg-Achard | hidden labels
 2188 Flancourt-Crescy-en-Roumois | hidden labels
 2190 Les Monts du Roumois | hidden labels
 2192 Bosgouet | hidden labels

@@ -27,7 +27,8 @@ const REASONS: Record<string, string> = {
   bounds: 'no spot within the bounds',
   obstacles: 'no spot clear of the obstacles',
   labels: 'its room taken by other labels',
-  stack: 'no room left in its stack'
+  stack: 'no room left in its stack',
+  ambiguous: 'every spot nearer another symbol'
 };
 
 const f = (v: number) => +v.toFixed(2);

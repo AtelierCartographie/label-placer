@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_POSITIONS, placeLabels } from '../src/index.ts';
-import { segmentsCross } from '../src/geometry.ts';
+import { segmentHitsBox, segmentsCross } from '../src/geometry.ts';
 import { pointInRings } from '../src/polygon.ts';
 import type { Box, LabelInput, PlacedLabel, PlaceOptions, Point } from '../src/index.ts';
 
@@ -291,6 +291,60 @@ describe('placeLabels', () => {
     });
     expect(r.labels[0].placement).toBe('left');
     expect(r.labels[0].ring).toBe(1);
+  });
+
+  it('runs no leader between a symbol and the name set next to it', () => {
+    // Cheyenne above Denver: its name below, on a leader, would pass between Denver's dot and its name.
+    const cheyenne: LabelInput = { x: 101.5, y: 100, width: 30, height: 12, symbol: { type: 'circle', radius: 3 } };
+    const denver: LabelInput = { x: 95, y: 112, width: 30, height: 12, symbol: { type: 'circle', radius: 3 }, priority: 1 };
+    const r = placeLabels([cheyenne, denver], {
+      bounds: [0, 0, 300, 300],
+      inside: false,
+      positions: ['right', 'bottom'],
+      leader: { rings: [24], style: 'straight' },
+      // A wide gap, for a leader that passes through it without grazing the dot.
+      gap: 6,
+      ambiguity: { cost: 0 },
+      // No room right of Cheyenne.
+      obstacles: [{ type: 'rect', box: [104, 88, 160, 103] }]
+    });
+    // No leader through the gap between a name set next to its dot and the dot.
+    expect(r.labels[1].visible).toBe(true);
+    for (const [k, l] of r.labels.entries()) {
+      if (l.leader || !l.visible) continue;
+      const { x, y } = [cheyenne, denver][k];
+      const [x0, y0, x1, y1] = l.box!;
+      const tie: Box = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
+      for (const o of r.labels) if (o.leader) expect(o.leader.some((p, n) => n > 0 && segmentHitsBox(...o.leader![n - 1], ...p, ...tie))).toBe(false);
+    }
+  });
+
+  it('keeps leaders off other symbols by the clear space they keep from their own', () => {
+    const label: LabelInput = { x: 100, y: 100, width: 30, height: 12, symbol: { type: 'circle', radius: 3 } };
+    // A dot 1.5 off the leader's way: no crossing, but the leader would seem to point at it.
+    const dot: LabelInput = { x: 120, y: 104.5, width: 0, height: 0, symbol: { type: 'circle', radius: 3 } };
+    const options: PlaceOptions = {
+      bounds: [0, 0, 300, 300],
+      inside: false,
+      positions: ['right'],
+      leader: { rings: [30], style: 'straight' },
+      obstacles: [{ type: 'rect', box: [110, 90, 130, 96] }]
+    };
+    expect(placeLabels([label], options).labels[0]).toMatchObject({ visible: true, ring: 1 });
+    expect(placeLabels([label, dot], options).labels[0]).toMatchObject({ visible: false, blocked: true });
+  });
+
+  it('hides a name nearer another symbol than its own, with ambiguity.hide', () => {
+    const label: LabelInput = { x: 100, y: 100, width: 10, height: 12, symbol: { type: 'circle', radius: 3 } };
+    // Just off the label's corner: closer to it than its own dot.
+    const other: LabelInput = { x: 118, y: 108, width: 0, height: 0, symbol: { type: 'circle', radius: 3 } };
+    const options: PlaceOptions = { bounds: [0, 0, 300, 300], inside: false, positions: ['right'], leader: false };
+    expect(placeLabels([label, other], options).labels[0]).toMatchObject({ visible: true, placement: 'right' });
+    expect(placeLabels([label, other], { ...options, ambiguity: { hide: true } }).labels[0]).toMatchObject({ visible: false, reason: 'ambiguous' });
+    // On the same anchor, a second symbol names nothing else.
+    expect(placeLabels([label, { ...other, x: 100, y: 100 }], { ...options, ambiguity: { hide: true } }).labels[0]).toMatchObject({ visible: true });
+    // Required labels are shown all the same.
+    expect(placeLabels([{ ...label, mode: 'required' }, other], { ...options, ambiguity: { hide: true } }).labels[0].visible).toBe(true);
   });
 
   it('sets a label on two lines when one line does not fit', () => {

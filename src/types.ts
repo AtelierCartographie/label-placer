@@ -175,9 +175,11 @@ export interface PlaceOptions {
   /**
    * A label next to its symbol is ambiguous when another symbol (or bare anchor) is as close:
    * it costs up to `cost`, decreasing to nothing for a symbol `margin` farther than its own.
-   * Labels with a leader are not concerned.
+   * Labels with a leader are not concerned. With `hide`, an optional label is never set next to
+   * its symbol as close to another one (a point's, not an area's): it goes on a leader, or is
+   * hidden. In a scatterplot, a name nearer another dot than its own misreads the data.
    */
-  ambiguity?: { cost?: number; margin?: number };
+  ambiguity?: { cost?: number; margin?: number; hide?: boolean };
   /** Cost, in position-rank units, of a centered area label that overflows its inscribed circle twice. */
   areaOverflowCost?: number;
   /** Raster cells per unit for static obstacles. Defaults to about ten cells per label height. */
@@ -203,9 +205,10 @@ export interface PlaceOptions {
  * - `bounds`: every spot falls out of the bounds;
  * - `obstacles`: every spot falls on a hard obstacle (or its own outline), or out of the bounds;
  * - `labels`: other labels, or groups' blocks, took its room; `by` and `byGroups` tell which;
- * - `stack`: dodged, and its stack had no room left for it.
+ * - `stack`: dodged, and its stack had no room left for it;
+ * - `ambiguous`: every spot next to its symbol was as close to another symbol (`ambiguity.hide`).
  */
-export type HiddenReason = 'size' | 'group' | 'bounds' | 'obstacles' | 'labels' | 'stack';
+export type HiddenReason = 'size' | 'group' | 'bounds' | 'obstacles' | 'labels' | 'stack' | 'ambiguous';
 
 export interface PlacedLabel {
   index: number;
